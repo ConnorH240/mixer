@@ -1,0 +1,729 @@
+<!doctype html>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="theme-color" content="#15191c">
+<title>Stage mixer</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;height:100vh;height:100dvh;display:flex;flex-direction:column;gap:6px;padding:6px;background:#15191c;color:#eef2f3;font:14px -apple-system,sans-serif;-webkit-user-select:none;user-select:none;overflow:hidden}
+button{font:inherit;font-weight:600;min-height:40px;padding:0 16px;border:1px solid #515d65;border-radius:5px;background:linear-gradient(#3d474e,#2b3237);color:inherit}
+.on{background:#e0493c!important}.tab{background:#1f8f86!important}
+header,#sel,#strips{display:flex;gap:6px;align-items:center}
+h1{flex:1;margin:0;font-size:20px;padding:6px 10px;border-left:10px solid var(--c,#8a979e);background:#232a2e}
+#sel{flex:1;min-height:0;align-items:stretch;background:#232a2e;border-radius:6px;padding:8px}
+#side{display:flex;flex-direction:column;justify-content:space-around;align-items:center}
+#main{flex:1;min-width:0;display:flex;flex-direction:column;gap:6px}
+#dsrc{font:inherit;font-size:18px;min-height:40px}
+#eqv,#cpv,#dkv,#rvv{flex:1;min-height:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px}
+svg{flex:1;min-height:0;width:100%;background:#0b0e10;border:1px solid #3a454c;touch-action:none}
+.row{display:flex;gap:18px;flex-wrap:wrap;justify-content:center}
+.knob{text-align:center;touch-action:none;min-width:70px;font-size:12px}
+.knob i{display:block;width:48px;height:48px;margin:2px auto;border-radius:50%;background:radial-gradient(#4a555c 55%,transparent 57%),conic-gradient(from 225deg,#5fd0c5 calc(var(--v)*270deg),#0b0e10 0 270deg,transparent 0)}
+#widths{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;width:100%}
+.band{border-top:3px solid var(--c);text-align:center}
+.band select{font:inherit;width:100%;min-height:32px;background:#2b3237;color:inherit;border:1px solid #515d65}
+.band .row{gap:2px;flex-wrap:nowrap}
+.band .knob{flex:1;min-width:0;font-size:11px}
+.band .knob i{width:38px;height:38px}
+.band .knob output{display:block;white-space:nowrap}
+#strips{height:47%;align-items:stretch}
+.st{flex:1;min-width:0;display:flex;flex-direction:column;gap:4px;align-items:center;background:#232a2e;border-radius:6px;padding:4px}
+.st.sel{background:#34464b;outline:2px solid #5fd0c5}
+.st button{width:100%;padding:0;overflow:hidden;white-space:nowrap}
+.name{border-bottom:6px solid var(--c)!important}
+.lane{flex:1;min-height:0;display:flex;gap:8px;width:100%;justify-content:center;padding:14px 0}
+.fader{position:relative;width:46px;touch-action:none;background:linear-gradient(90deg,transparent 21px,#000 21px 25px,transparent 25px)}
+.fader:before{content:"0";position:absolute;bottom:83.333%;left:-9px;right:0;height:0;line-height:0;border-top:1px solid #7c8a92;font-size:10px}
+.fader b{position:absolute;left:3px;width:40px;height:28px;margin-bottom:-14px;border-radius:4px;background:linear-gradient(#eee,#8d979d 46%,#111 46% 54%,#8d979d 54%,#ddd);box-shadow:0 3px 5px #000}
+.meter{width:8px;position:relative;background:#0b0e10}
+.meter u{position:absolute;bottom:0;width:100%;background:#5ddc7a}
+.soloed{background:#d9a400!important;color:#111}
+#scroll{flex:1;min-width:0;display:flex;gap:6px;overflow-x:auto;padding:2px}
+#scroll .st{flex:0 0 calc((100% - 42px)/8)}
+#strips>.st{flex:0 0 100px}
+#sheet{position:fixed;inset:0;z-index:5;background:#15191c;padding:12px;overflow:auto}
+#sheet .row{align-items:center;margin-bottom:12px}
+#tiles{display:grid;grid-template-columns:repeat(6,1fr);gap:8px}
+.tile{background:#232a2e;border-bottom:6px solid var(--c);border-radius:6px;padding:16px 6px;text-align:center;overflow:hidden;white-space:nowrap;touch-action:none}
+.tile.lift{position:relative;z-index:6;opacity:.85;outline:2px solid #5fd0c5;pointer-events:none}
+*{touch-action:manipulation}
+.sheet{position:fixed;inset:0;z-index:7;background:#15191c;padding:16px;overflow:auto}
+.sheet .row{align-items:center;margin-bottom:16px}
+.sheet label{display:flex;gap:12px;align-items:center;font-size:18px;padding:12px}
+.sheet label input{width:24px;height:24px}
+#cname{font:inherit;font-size:20px;padding:10px;margin-bottom:16px}
+#swatches button{width:56px;height:56px}
+#swatches .pick{outline:4px solid #fff}
+.off{opacity:.45}
+#dcas{display:flex;flex-direction:column;z-index:6}
+#gstrips{flex:1;min-height:0;display:flex;gap:8px}
+#gstrips .st{border-top:6px solid var(--c)}
+#cgroup{font:inherit;font-size:18px;min-height:40px}
+.duck,#dstat{font-weight:700;font-size:11px;padding:2px 6px;border-radius:4px;border:1px solid #515d65;color:#8a979e;min-height:18px}
+#dstat{font-size:18px;padding:8px 16px}
+.active{background:#f2c14e!important;border-color:#f2c14e!important;color:#111!important}
+.duck.none{visibility:hidden}
+.slot{flex:0 0 30px;width:100%;background:#0b0e10;border:1px solid #2b3237;border-radius:4px;overflow:hidden}
+.slot .thumb{display:block;width:100%;height:100%}
+.slot.empty{background:none;border:1px dashed #46535b;display:flex;align-items:center;justify-content:center}
+.slot.empty>*{display:none}
+.slot.empty::after{content:attr(data-label);font-size:10px;font-weight:600;color:#7c8a92}
+.fxrow{display:flex;gap:2px;width:100%}
+.chip{flex:1;min-width:0;white-space:pre;line-height:11px;min-height:28px;display:flex;align-items:center;justify-content:center;font-size:9px;font-weight:700;text-align:center;padding:2px 0;border-radius:3px;border:1px solid #3a454c;color:#56636b}
+.chip.lit{background:#1f8f86;border-color:#1f8f86;color:#fff}
+.chip.verb{background:#7c55d6;border-color:#7c55d6;color:#fff}
+.chip.live{background:#f2c14e;border-color:#f2c14e;color:#111}
+.chip.off{border-style:dashed;border-color:#8a979e;color:#8a979e;text-decoration:line-through}
+header button{padding:0 9px}
+.cm{display:flex;flex-direction:column;justify-content:center;gap:3px;padding:0 3px}
+.cm div{position:relative;height:6px;background:#0b0e10}
+.cm u{position:absolute;top:0;bottom:0;left:0}
+.cm .gred u{left:auto;right:0;background:#e0493c}
+.cm s{position:absolute;top:0;bottom:0;width:2px;background:#fff}
+.band .head{display:flex;gap:4px}
+.band .head button{flex:0 0 36px;min-height:32px;padding:0;color:#8a979e}
+.band .head button.lit{background:var(--c);border-color:var(--c);color:#111}
+.band .head select{flex:1;min-width:0}
+#tabs{flex-wrap:nowrap;justify-content:flex-start;gap:6px}
+#tabs button{padding:0 10px;white-space:nowrap}
+#solomode{font:inherit;min-height:40px}
+#log{z-index:8;-webkit-user-select:text}
+svg *{pointer-events:none}
+#tabs #eqon,#tabs #cpon,#tabs #rvon,#tabs #flat,#tabs #rcomp,#tabs #rverb,#tabs #copy,#tabs #paste{width:108px;padding:0}
+#trash{border:2px dashed #e0493c;border-radius:6px;color:#ff8a7d;padding:14px 36px;font-weight:700}
+#sheet .row{margin-bottom:12px}
+#sel.empty>:not(#empty),#sel:not(.empty)>#empty{display:none!important}
+#empty{margin:auto;max-width:640px;font-size:17px;line-height:1.7;overflow:auto;max-height:100%}
+.band .head{margin-top:7px;align-items:center}
+.band .head button{flex:0 0 28px;height:28px;min-height:28px;border-radius:50%;font-size:13px;line-height:1}
+[hidden]{display:none!important}
+/* solid strip at the top edge so iPadOS does not blur under the status bar */
+:root{--top:max(12px,env(safe-area-inset-top,0px))}
+#topfill{position:fixed;top:0;left:0;right:0;height:var(--top);background:#15191c;z-index:10}
+body{padding-top:calc(var(--top) + 4px)}
+.sheet{padding-top:calc(var(--top) + 12px)}
+</style>
+<div id="topfill"></div>
+<header><button id="start">⏮</button><button id="back">−10s</button><button id="play">▶ Play</button><button id="fwd">+10s</button><button id="lin">Loop in</button><button id="lout">Loop out</button><button id="lclr" hidden>✕ Loop</button><button id="gear">Settings</button><button id="groups">Groups</button><button id="unspill" class="tab" hidden></button><button id="clearsolo">Clear solo</button><button id="reorder">Channels</button><button id="down">◀</button><h1 id="title">Connecting</h1><button id="up">▶</button></header>
+<div id="sel" class="empty"><div id="empty">
+ <div id="help-offline" hidden><h2>Load a song to start</h2><ol>
+  <li>In the Files app, unzip your multitrack.</li>
+  <li>Tap <b>Open</b> at the top and select all of the song’s WAV files.</li>
+  <li>Tap <b>Play</b> and start mixing.</li>
+  <li>Tap <b>Save</b> to keep your mix as a session file.</li>
+  <li>To continue later, tap <b>Open</b> and select the session file and its WAV files together.</li></ol></div>
+ <div id="help-reaper"><h2>Waiting for tracks from REAPER</h2><ol>
+  <li>Open your project in REAPER, or drag in a song’s WAV files.</li>
+  <li>Run <b>mix_bridge.lua</b> from the Action list.</li>
+  <li>Keep the iPad and laptop on the same network.</li>
+  <li>Save your project in REAPER, or use <b>Settings</b>, then <b>Save project</b>.</li></ol></div>
+</div><div id="side"></div>
+ <div id="main"><div class="row" id="tabs"><button id="teq" class="tab">EQ</button><button id="tcp">Compressor</button><button id="trv">Reverb</button><button id="tdk">Ducker</button><span style="flex:1"></span><button id="eqon">EQ on</button><button id="cpon">Comp on</button><button id="rvon">Verb on</button><button id="flat">Reset EQ</button><button id="rcomp" hidden>Reset comp</button><button id="rverb" hidden>Reset reverb</button></div>
+  <div id="eqv"><svg id="graph"></svg><div id="widths"></div><button id="addeq">Add EQ</button></div>
+  <div id="dkv" hidden><div id="dstat"></div><label>Duck when this channel plays: <select id="dsrc"></select></label><div class="row" id="duck"></div></div>
+  <div id="rvv" hidden><button id="addverb">Add reverb</button><div class="row" id="rsend"></div><div class="row" id="rset"></div></div>
+  <div id="cpv" hidden><svg id="cg" viewBox="0 0 400 200"></svg><div class="row" id="comp"></div><button id="addcomp">Add compressor</button></div>
+ </div></div>
+<div id="sheet" hidden><div class="row"><b>Drag a channel to move it, or onto Trash to delete it</b><span style="flex:1"></span><div id="trash">Trash</div><button id="auto">Auto order by number</button><button id="done">Done</button></div><div id="tiles"></div></div>
+<div id="settings" class="sheet" hidden><div class="row"><b>Settings</b><button class="close">Done</button></div>
+<label><input type="checkbox" id="soloSel"> Selected channel follows Solo</label>
+<label><input type="checkbox" id="faderSel"> Moving a fader selects its channel</label>
+<label><input type="checkbox" id="tapZero"> Double tap an EQ dot to set 0 dB</label>
+<label>Solo mode <select id="solomode"><option value="mix">Solo mix: several at once</option><option value="one">Individual: one at a time</option></select></label>
+<p><button id="saveproj">Save project</button> <button id="resetall">Reset EQ on all channels</button> <button id="resetgroups">Reset all groups</button> <button id="resetcolors">Reset all colors</button></p>
+<p style="margin-top:32px;color:#8a979e">Version <span id="ver"></span> <button id="showlog">Change log</button></p></div>
+<div id="log" class="sheet" hidden><div class="row"><b>Change log</b><button class="close">Done</button></div><div id="logbody"></div></div>
+<div id="dcas" class="sheet" hidden><div class="row"><b>Groups</b><button class="close">Back to channels</button></div><div id="gstrips"></div></div>
+<div id="edit" class="sheet" hidden><div class="row"><b>Edit channel</b><button id="save">Save</button><button class="close">Cancel</button></div>
+<input id="cname" maxlength="30" aria-label="Channel name"><div class="row" id="swatches"></div><label id="grow">Group <select id="cgroup"></select></label></div>
+<div id="strips"><div id="scroll"></div></div>
+<script>
+const $=id=>document.getElementById(id), colors=["#ff7a66","#f2c14e","#6fd08c","#66b7ff"];
+const opt={};
+for(const k of ["soloSel","faderSel","tapZero"]){
+  try{opt[k]=localStorage.getItem(k)==="1"}catch(e){}
+  $(k).checked=!!opt[k];
+  $(k).onchange=()=>{opt[k]=$(k).checked;try{localStorage.setItem(k,opt[k]?"1":"0")}catch(e){}};
+}
+let lastTap={b:-1,t:0},rows=[],order=[],bank=1,sel=1,count=0,shown=0,bands=[],drag=null;
+const pending={}, touched={};
+const send=(k,v)=>{pending[k]=v;touched[k]=Date.now()};
+const free=k=>!(Date.now()-touched[k]<700);
+
+let fine=false;
+function drag1(el,ctl,px,fn){
+  let s=null;
+  el.onpointerdown=e=>{el.setPointerCapture(e.pointerId);s={y:e.clientY,v:+ctl.value}};
+  el.onpointermove=e=>{if(!s||!shown&&el.className==="knob")return;
+    ctl.value=Math.max(ctl.min,Math.min(ctl.max,s.v+(s.y-e.clientY)/px()*(ctl.max-ctl.min)));fn(ctl.value)};
+  el.onpointerup=el.onpointercancel=()=>s=null;
+}
+function slider(parent,text,min,max,fn){
+  const l=(parent.append?parent:$(parent)).appendChild(document.createElement("div"));l.className="knob";
+  l.append(text);
+  const dial=l.appendChild(document.createElement("i")), o=l.appendChild(document.createElement("output"));
+  const i={min,max,n:min,get value(){return this.n},set value(v){this.n=+v;dial.style.setProperty("--v",(this.n-min)/(max-min))}};
+  i.value=min;
+  drag1(l,i,()=>fine?1600:200,fn); // Fine: the same drag moves an eighth as far
+  return {l,i,o};
+}
+const gain=slider("side","Gain",-24,24,v=>send("gain",shown+":"+v));
+const pan=slider("side","Pan",-1,1,v=>send("pan",shown+":"+v));
+const center=$("side").appendChild(document.createElement("button"));center.textContent="Center pan";
+center.onclick=()=>{if(shown){pan.i.value=0;send("pan",shown+":0")}};
+const TYPES=[["Low Shelf",0],["Band",8],["High Shelf",1],["High Pass",4],["Low Pass",3],["Notch",6],["Band Pass",7],["All Pass",5]];
+const eqk=colors.map((c,b)=>{
+  const box=$("widths").appendChild(document.createElement("div"));box.className="band";box.style.setProperty("--c",c);
+  const type=box.appendChild(document.createElement("select"));
+  type.setAttribute("aria-label","Band "+(b+1)+" type");
+  TYPES.forEach(([n,v])=>type.add(new Option(n,v)));
+  type.onchange=()=>{if(shown)send("t"+b,shown+":"+type.value);type.blur()};
+  const row=box.appendChild(document.createElement("div"));row.className="row";
+  const freq=slider(row,"Freq",0,1,v=>send("e"+b*3,shown+":"+v));
+  const gain=slider(row,"Gain",0,1,v=>send("e"+(b*3+1),shown+":"+v));
+  const q=slider(row,"Q",0,1,v=>send("e"+(b*3+2),shown+":"+(1-v).toFixed(4))); // higher Q = narrower
+  const head=document.createElement("div");head.className="head";box.insertBefore(head,type);
+  const on=head.appendChild(document.createElement("button"));on.textContent="⏻";on.setAttribute("aria-label","Band "+(b+1)+" on or off");
+  head.appendChild(type);
+  on.onclick=()=>{if(shown)send("b"+b,shown+":"+(on.classList.toggle("lit")?1:0))};
+  return {type,freq,gain,q,on,row};
+});
+const comps=["Threshold","Ratio","Attack","Release"].map((n,p)=>slider("comp",n,0,1,v=>send("c"+p,shown+":"+v)));
+
+const G=$("graph"), fingers=new Map();
+let sel_band=0, pinch=null;
+const clamp=v=>Math.max(0,Math.min(1,v)).toFixed(4);
+const num=t=>t.includes("inf")?-150:parseFloat(t);
+const X=f=>Math.log10(f/20)/3*G.clientWidth, Y=d=>G.clientHeight*(.5-d/36);
+const spread=()=>{const [a,b]=[...fingers.values()];return Math.hypot(a.x-b.x,a.y-b.y)};
+G.onpointerdown=e=>{
+  if(!bands.length||!shown)return;
+  G.setPointerCapture(e.pointerId);
+  fingers.set(e.pointerId,{x:e.clientX,y:e.clientY});
+  if(fingers.size===1){
+    const r=G.getBoundingClientRect(), far=q=>Math.hypot(X(num(q.ft))-(e.clientX-r.left),Y(Math.max(-18,num(q.gt)))-(e.clientY-r.top));
+    const hit=[0,1,2,3].sort((a,b)=>far(bands[a])-far(bands[b]))[0];
+    if(far(bands[hit])>24)return; // not on a dot: keep the current band
+    sel_band=hit;
+    if(opt.tapZero&&lastTap.b===hit&&Date.now()-lastTap.t<350){lastTap.t=0;send("z"+hit,shown+":1");draw();return}
+    lastTap={b:hit,t:Date.now()};
+    const q=bands[sel_band];
+    drag={x:e.clientX,y:e.clientY,f:q.f,g:q.g};
+    draw();
+  }else if(fingers.size===2){drag=null;pinch={d:spread(),w:bands[sel_band].w}}
+};
+G.onpointermove=e=>{
+  const p=fingers.get(e.pointerId);if(!p||!shown)return;
+  p.x=e.clientX;p.y=e.clientY;
+  if(pinch&&fingers.size>1)send("e"+(sel_band*3+2),shown+":"+clamp(pinch.w+(spread()-pinch.d)/600));
+  else if(drag){
+    send("e"+sel_band*3,shown+":"+clamp(drag.f+(e.clientX-drag.x)/G.clientWidth));
+    send("e"+(sel_band*3+1),shown+":"+clamp(drag.g-(e.clientY-drag.y)*.5/G.clientHeight));
+  }
+};
+G.onpointerup=G.onpointercancel=e=>{fingers.delete(e.pointerId);drag=pinch=null};
+
+// filter response at frequency f, in dB (standard biquad formulas, 48 kHz)
+function resp(q,f){
+  if(!q.on)return 0;
+  const fs=48000, w0=2*Math.PI*Math.min(num(q.ft),23000)/fs, c=Math.cos(w0), s=Math.sin(w0);
+  const bw=Math.max(.01,parseFloat(q.wt)||1), al=s*Math.sinh(Math.LN2/2*bw*w0/s);
+  const A=Math.pow(10,Math.max(-60,num(q.gt))/40), r=2*Math.sqrt(A)*al, t=q.type.toLowerCase();
+  let b,a=[1+al,-2*c,1-al], out=0;
+  if(t.includes("shelf")){
+    const k=t.includes("low")?1:-1, p=A+1, m=(A-1)*k;
+    b=[A*(p-m*c+r),2*k*A*(A-1-k*p*c),A*(p-m*c-r)];
+    a=[p+m*c+r,-2*k*(A-1+k*p*c),p+m*c-r];
+  }else if(t.includes("pass")&&!t.includes("band")&&!t.includes("all")){
+    const k=t.includes("low")?-1:1, v=(1+k*c)/2;
+    b=[v,-2*k*v,v];out=Math.max(-60,num(q.gt));
+  }else if(t.includes("notch")){b=[1,-2*c,1]}
+  else if(t.includes("all")){return num(q.gt)}
+  else if(t.includes("pass")){b=[al,0,-al];out=num(q.gt)}
+  else{b=[1+al*A,-2*c,1-al*A];a=[1+al/A,-2*c,1-al/A]}
+  const w=2*Math.PI*f/fs, mag=v=>Math.hypot(v[0]+v[1]*Math.cos(w)+v[2]*Math.cos(2*w),v[1]*Math.sin(w)+v[2]*Math.sin(2*w));
+  return 20*Math.log10(Math.max(1e-6,mag(b)/mag(a)))+out;
+}
+let rta=[], grs=[];
+function drawComp(cp,gr){
+  if(!cp.length)return;
+  const th=num(cp[0][1]), ratio=cp[1][1].includes("inf")?1000:parseFloat(cp[1][1])||1;
+  const red=Math.abs(parseFloat(gr)||0), x=d=>(d+60)*3, y=d=>-d*200/60;
+  grs=[...grs,red].slice(-100);
+  const knee=Math.max(-60,Math.min(0,th)), end=knee+(0-knee)/ratio;
+  let out=`<path d="M0 200L180 0M0 100H180M90 0V200" stroke="#263036" fill="none"/>`;
+  out+=`<path d="M0 200L${x(knee)} ${y(knee)}L180 ${y(end)}" stroke="#5fd0c5" stroke-width="3" fill="none"/>`;
+  out+=`<circle cx="${x(knee)}" cy="${y(knee)}" r="5" fill="#f2c14e"/>`;
+  out+=`<path d="M200 0${grs.map((v,i)=>"L"+(200+i*2)+" "+Math.min(200,v*10)).join("")}L${198+grs.length*2} 0Z" fill="#e0493c" opacity=".7"/>`;
+  out+=`<g fill="#eef2f3" font-size="12"><text x="6" y="14">Out vs. in</text><text x="394" y="194" text-anchor="end">Gain reduction ${red.toFixed(1)} dB</text></g>`;
+  $("cg").innerHTML=out;
+}
+function draw(){
+  const W=G.clientWidth, H=G.clientHeight;
+  if(!W||!bands.length)return;
+  G.setAttribute("viewBox",`0 0 ${W} ${H}`);
+  let out="";
+  for(const f of [50,100,200,500,1000,2000,5000,10000])
+    out+=`<path d="M${X(f)} 0V${H}" stroke="#263036"/><text x="${X(f)+3}" y="${H-4}" fill="#8a979e" font-size="10">${f<1000?f:f/1000+"k"}</text>`;
+  for(const d of [12,6,0,-6,-12])
+    out+=`<path d="M0 ${Y(d)}H${W}" stroke="${d?"#263036":"#66757d"}"/><text x="3" y="${Y(d)-2}" fill="#8a979e" font-size="10">${d}</text>`;
+  const fs=[...Array(241)].map((_,i)=>20*Math.pow(1000,i/240));
+  const line=fn=>fs.map((f,i)=>(i?"L":"M")+X(f).toFixed(1)+" "+Y(Math.max(-40,fn(f))).toFixed(1)).join("");
+  if(rta.length>1)out+=`<path d="M0 ${H}${rta.map((v,i)=>"L"+(W*(i+.5)/48).toFixed(1)+" "+(H*Math.min(1,Math.max(0,-v/90))).toFixed(1)).join("")}L${W} ${H}Z" fill="#f2c14e" opacity=".3"/>`;
+  bands.forEach((q,b)=>out+=`<path d="${line(f=>resp(q,f))}" fill="none" stroke="${colors[b]}" opacity=".35"/>`);
+  const total=line(f=>bands.reduce((n,q)=>n+resp(q,f),0));
+  out+=`<path d="${total}L${W} ${Y(0)}L0 ${Y(0)}Z" fill="#5fd0c5" opacity=".18"/><path d="${total}" fill="none" stroke="#eef2f3" stroke-width="2"/>`;
+  bands.forEach((q,b)=>out+=`<circle cx="${X(num(q.ft))}" cy="${Y(Math.max(-18,Math.min(18,num(q.gt))))}" r="${b===sel_band?15:11}" fill="${colors[b]}" stroke="#fff" stroke-width="${b===sel_band?3:0}" opacity="${q.on?1:.4}"/>`);
+  G.innerHTML=out;
+}
+onresize=draw;
+
+const strips=[];
+const makeStrip=i=>{
+  const s=$("scroll").appendChild(document.createElement("div"));s.className="st";
+  const name=s.appendChild(document.createElement("button"));
+  const slot=s.appendChild(document.createElement("div"));slot.className="slot";slot.dataset.label="No EQ";
+  const thumb=slot.appendChild(document.createElementNS("http://www.w3.org/2000/svg","svg"));
+  thumb.setAttribute("class","thumb");thumb.setAttribute("viewBox","0 0 100 36");thumb.setAttribute("preserveAspectRatio","none");
+  slot.onclick=()=>{sel=bank+i;shown=0;tab("eqv")};
+  const cm=s.appendChild(document.createElement("div"));cm.className="slot cm";cm.dataset.label="No comp";
+  cm.onclick=()=>{sel=bank+i;shown=0;tab("cpv")};
+  const [sig,gred]=["sig","gred"].map(c=>{const bar=cm.appendChild(document.createElement("div"));bar.className=c;const fill=bar.appendChild(document.createElement("u"));return fill});
+  const mark=sig.parentNode.appendChild(document.createElement("s"));
+  const fxrow=s.appendChild(document.createElement("div"));fxrow.className="fxrow";
+  const [duck,vrb]=["DUCK","VERB"].map(t=>{const e=fxrow.appendChild(document.createElement("span"));e.className="chip";e.textContent=t;return e});
+  const lane=s.appendChild(document.createElement("div"));lane.className="lane";
+  const track=lane.appendChild(document.createElement("div"));track.className="fader";
+  const cap=track.appendChild(document.createElement("b"));
+  const box=lane.appendChild(document.createElement("div"));box.className="meter";
+  const bar=box.appendChild(document.createElement("u"));
+  const meter={set value(v){bar.style.height=Math.max(0,Math.min(100,(+v+60)/.6))+"%";bar.style.background=v>-6?"#f2c14e":"#5ddc7a"}};
+  const fader={min:0,max:1,n:0,get value(){return this.n},set value(v){this.n=+v;cap.style.bottom=v*100+"%"}};
+  const val=s.appendChild(document.createElement("div"));
+  const solo=s.appendChild(document.createElement("button"));solo.textContent="Solo";
+  solo.onclick=()=>{
+    const on=solo.classList.toggle("soloed");
+    send("s"+(bank+i),(bank+i)+":"+(on?1:0));
+    if(on&&opt.soloOne)onlySolo([bank+i]);
+    if(on&&opt.soloSel){sel=bank+i;shown=0}
+  };
+  const mute=s.appendChild(document.createElement("button"));mute.textContent="Mute";
+  name.className="name";
+  name.onclick=()=>{sel=bank+i;shown=0};
+  drag1(track,fader,()=>track.clientHeight,v=>{
+    send("f"+(bank+i),(bank+i)+":"+v);
+    if(opt.faderSel&&sel!==bank+i){sel=bank+i;shown=0}
+  });
+  mute.onclick=()=>send("m"+(bank+i),(bank+i)+":"+(mute.classList.toggle("on")?1:0));
+  return {s,name,meter,fader,val,mute,solo,duck,vrb,thumb,cm,sig,gred,mark};
+};
+const mst=(()=>{
+  const s=$("strips").appendChild(document.createElement("div"));s.className="st";s.style.borderTop="4px solid #e0493c";
+  s.append("Master");
+  const lane=s.appendChild(document.createElement("div"));lane.className="lane";
+  const track=lane.appendChild(document.createElement("div"));track.className="fader";
+  const cap=track.appendChild(document.createElement("b"));
+  const box=lane.appendChild(document.createElement("div"));box.className="meter";
+  const bar=box.appendChild(document.createElement("u"));
+  const val=s.appendChild(document.createElement("div"));
+  const fader={min:0,max:1,n:0,get value(){return this.n},set value(v){this.n=+v;cap.style.bottom=v*100+"%";val.textContent=+v?(v*72-60).toFixed(1):"Off"}};
+  drag1(track,fader,()=>track.clientHeight,v=>send("master",v));
+  const mute=s.appendChild(document.createElement("button"));mute.textContent="Mute";
+  mute.onclick=()=>send("mmute",mute.classList.toggle("on")?1:0);
+  return {fader,bar,mute};
+})();
+function tiles(){
+  $("tiles").innerHTML="";
+  order.forEach((r,i)=>{
+    const t=$("tiles").appendChild(document.createElement("div"));t.className="tile";
+    t.textContent=(i+1)+". "+r[1];t.style.setProperty("--c",r[5]);
+    let start=null;
+    t.onpointerdown=e=>{if(start)return;t.setPointerCapture(e.pointerId);start={x:e.clientX,y:e.clientY}};
+    t.onpointermove=e=>{if(!start)return;t.classList.add("lift");t.style.transform=`translate(${e.clientX-start.x}px,${e.clientY-start.y}px)`};
+    t.onpointercancel=()=>{start=null;tiles()};
+    t.onpointerup=e=>{
+      if(!start)return;start=null;
+      const over=document.elementFromPoint(e.clientX,e.clientY);
+      if(over&&over.closest("#trash")){
+        if(confirm("Delete "+r[1]+" from this session? The audio file itself is kept.")){
+          order.splice(i,1);send("del",(i+1)+":1");
+          if(sel>i+1)sel--;
+          sel=Math.max(1,Math.min(sel,order.length));shown=0;
+          for(const k in touched)delete touched[k];
+        }
+        tiles();return;
+      }
+      const to=[...$("tiles").children].indexOf(over&&over.closest(".tile"));
+      if(to>=0&&to!==i){
+        order.splice(to,0,order.splice(i,1)[0]);
+        send("move",(i+1)+":"+(to-i));
+        // keep the same channel selected at its new position
+        const s=sel-1;
+        if(s===i)sel=to+1;else if(i<s&&to>=s)sel--;else if(i>s&&to<=s)sel++;
+        shown=0;
+        for(const k in touched)delete touched[k];
+      }
+      tiles();
+    };
+  });
+}
+$("reorder").onclick=()=>{order=[...rows];tiles();$("sheet").hidden=false};
+$("done").onclick=()=>$("sheet").hidden=true;
+const NAMES={};TYPES.forEach(([n,v])=>NAMES[v]=n);NAMES[2]=NAMES[9]="Band";
+for(const [id,label] of [["eqon","EQ"],["cpon","Comp"],["rvon","Verb"]])$(id).onclick=()=>{
+  if(!shown)return;
+  const b=$(id), on=b.dataset.v!=="1";b.dataset.v=on?"1":"0";
+  b.textContent=label+(on?" on":" off");b.classList.toggle("tab",on);send(id,shown+":"+b.dataset.v);
+};
+$("gear").onclick=()=>$("settings").hidden=false;
+document.querySelectorAll(".close").forEach(b=>b.onclick=()=>b.closest(".sheet").hidden=true);
+$("resetall").onclick=()=>{if(confirm("Reset the EQ on every channel?"))send("resetall","1")};
+let editing=0,color="";
+["#d9483b","#e8892b","#d9a400","#3fae5a","#1f8f86","#3b82d6","#8b5cf6","#d6569b","#8a979e"].forEach(c=>{
+  const b=$("swatches").appendChild(document.createElement("button"));b.style.background=c;b.setAttribute("aria-label","Color "+c);
+  b.onclick=()=>{color=c;for(const x of $("swatches").children)x.classList.toggle("pick",x===b)};
+});
+const editBtn=$("side").appendChild(document.createElement("button"));editBtn.textContent="Edit channel";
+editBtn.onclick=()=>openEdit(0);
+$("save").onclick=()=>{
+  const n=$("cname").value.replace(/[|;,~^]/g," ").trim();
+  if(editGroup){
+    if(n)send("gname"+editGroup,n);
+    if(color)send("gcolor"+editGroup,color.slice(1));
+  }else{
+    if(n)send("name",editing+":"+n);
+    if(color)send("color",editing+":"+color.slice(1));
+    send("group",editing+":"+$("cgroup").value);
+  }
+  $("edit").hidden=true;
+};
+let groups=[], spill=0, editGroup=0;
+const unity=(60/72).toFixed(4);
+const gui=[1,2,3,4,5,6].map(g=>{
+  const s=$("gstrips").appendChild(document.createElement("div"));s.className="st";
+  const add=(tag,text)=>{const e=s.appendChild(document.createElement(tag));if(text)e.textContent=text;return e};
+  const name=add("button","Group "+g), lane=add("div");lane.className="lane";
+  const track=lane.appendChild(document.createElement("div"));track.className="fader";
+  const cap=track.appendChild(document.createElement("b"));
+  const val=add("div"), reset=add("button","Reset 0 dB"), sp=add("button","Spill");
+  const fader={min:0,max:1,n:0,get value(){return this.n},set value(v){this.n=+v;cap.style.bottom=v*100+"%";val.textContent=+v?(v*72-60).toFixed(1):"Off"}};
+  drag1(track,fader,()=>track.clientHeight,v=>send("dca"+g,v));
+  reset.onclick=()=>{fader.value=unity;send("dca"+g,unity)};
+  sp.onclick=()=>{spill=g;$("dcas").hidden=true;$("scroll").scrollLeft=0};
+  name.onclick=()=>openEdit(g);
+  return {s,name,fader};
+});
+function openEdit(g){
+  editGroup=g;color="";
+  const r=g?groups[g-1]:rows[sel-1];if(!r)return;
+  editing=sel;$("cname").value=r[1];$("grow").hidden=!!g;
+  if(!g){
+    $("cgroup").innerHTML="";
+    ["None",...groups.map(x=>x[1])].forEach((n,i)=>$("cgroup").add(new Option(n,i)));
+    $("cgroup").value=r[7];
+  }
+  for(const x of $("swatches").children)x.classList.remove("pick");
+  $("edit").hidden=false;
+}
+$("groups").onclick=()=>$("dcas").hidden=false;
+$("unspill").onclick=()=>spill=0;
+$("saveproj").onclick=()=>fetch("/_/40026").catch(()=>{});
+$("resetgroups").onclick=()=>{if(confirm("Reset all groups? This removes every channel from its group and restores group names, colors and faders."))send("resetgroups","1")};
+$("resetcolors").onclick=()=>{if(confirm("Reset all channel and group colors?"))send("resetcolors","1")};
+const ducks=["Threshold","Depth","Attack","Release"].map((n,p)=>slider("duck",n,0,1,v=>send("d"+p,shown+":"+v)));
+$("dsrc").onchange=()=>{if(shown)send("duck",shown+":"+$("dsrc").value);$("dsrc").blur()};
+let srcList="";
+function drawDuck(data){
+  const [src,...ps]=data.split("^"), sel_=$("dsrc");
+  const names=["None",...rows.map(r=>r[0]+". "+r[1])];
+  if(srcList!==names.join()&&document.activeElement!==sel_){
+    srcList=names.join();sel_.innerHTML="";names.forEach((n,i)=>sel_.add(new Option(n,i)));
+  }
+  if(free("duck")&&document.activeElement!==sel_)sel_.value=src;
+  $("duck").hidden=!+src;
+  ps.forEach((s,i)=>{const [x,t]=s.split(",");if(free("d"+i))ducks[i].i.value=x;ducks[i].o.textContent=t+[" dB"," dB"," ms"," ms"][i]});
+}
+// group fader shown beside Master while a group is spilled
+const sg=(()=>{
+  const s=document.createElement("div");s.className="st";s.style.borderTop="6px solid var(--c)";s.hidden=true;
+  $("strips").insertBefore(s,$("strips").lastChild);
+  const name=s.appendChild(document.createElement("div"));
+  const lane=s.appendChild(document.createElement("div"));lane.className="lane";
+  const track=lane.appendChild(document.createElement("div"));track.className="fader";
+  const cap=track.appendChild(document.createElement("b"));
+  const val=s.appendChild(document.createElement("div"));
+  const reset=s.appendChild(document.createElement("button"));reset.textContent="0 dB";
+  const fader={min:0,max:1,n:0,get value(){return this.n},set value(v){this.n=+v;cap.style.bottom=v*100+"%";val.textContent=+v?(v*72-60).toFixed(1):"Off"}};
+  drag1(track,fader,()=>track.clientHeight,v=>spill&&send("dca"+spill,v));
+  reset.onclick=()=>{if(spill){fader.value=unity;send("dca"+spill,unity)}};
+  return {s,name,fader};
+})();
+$("clearsolo").onclick=()=>{
+  fetch("/_/40340").catch(()=>{}); // REAPER action: unsolo all tracks
+  for(const u of strips)u.solo.classList.remove("soloed");
+  for(const k in pending)if(/^s\d+$/.test(k))delete pending[k];
+  $("clearsolo").classList.remove("soloed");
+};
+const rsend=slider("rsend","Reverb amount",0,1,v=>send("rv",shown+":"+v));
+const rset=["Room size","Damping","Pre-delay"].map((n,p)=>slider("rset",n,0,1,v=>send("v"+p,shown+":"+v)));
+function drawVerb(data){
+  const [x,...ps]=data.split("^");
+  rsend.l.hidden=!ps.length;$("addverb").hidden=!!ps.length;
+  if(free("rv"))rsend.i.value=Math.max(0,+x);
+  rsend.o.textContent=+x>0?(x*60-48).toFixed(1)+" dB":"Off";
+  $("rset").hidden=!ps.length;
+  ps.forEach((s,i)=>{const [v,t]=s.split(",");if(free("v"+i))rset[i].i.value=v;rset[i].o.textContent=t+["","",""][i]});
+}
+function chip(e,state,text){e.className="chip "+state;e.textContent=text}
+function mini(svg,data){ // small EQ curve on the channel strip
+  if(svg.dataset.d===data)return;
+  svg.dataset.d=data;
+  let out='<path d="M0 18H100" stroke="#3a454c" vector-effect="non-scaling-stroke"/>';
+  if(data){
+    const [on,list]=data.split(":");
+    const qs=list.split("_").map(x=>{const [ty,en,ft,gt,wt]=x.split("/");return {type:NAMES[ty]||"Band",on:en!=="0",ft,gt,wt}});
+    let d="";
+    for(let i=0;i<=50;i++){
+      const f=20*Math.pow(1000,i/50), v=qs.reduce((n,q)=>n+resp(q,f),0);
+      d+=(i?"L":"M")+i*2+" "+Math.max(1,Math.min(35,18-v)).toFixed(1);
+    }
+    out+=`<path d="${d}" fill="none" stroke="${on==="1"?"#5fd0c5":"#66757d"}" stroke-width="2" ${on==="1"?"":'stroke-dasharray="3 3"'} vector-effect="non-scaling-stroke"/>`;
+  }
+  svg.innerHTML=out;
+}
+for(const [id,x] of [["lin",1],["lout",2],["lclr",0]])$(id).onclick=()=>send("loop",sel+":"+x);
+const clock=s=>Math.floor(s/60)+":"+String(Math.floor(s%60)).padStart(2,"0");
+function showLoop(a,b){
+  $("lin").textContent=a>=0?"In "+clock(a):"Loop in";$("lin").classList.toggle("tab",a>=0);
+  $("lout").textContent=b>=0?"Out "+clock(b):"Loop out";$("lout").classList.toggle("tab",b>=0);
+  $("lclr").hidden=a<0&&b<0;
+}
+$("auto").onclick=()=>{
+  const num_=r=>{const m=r[1].match(/^\s*(\d+)/);return m?+m[1]:1e9}, chosen=order[sel-1];
+  order.sort((a,b)=>num_(a)-num_(b));
+  if(chosen)sel=order.indexOf(chosen)+1;
+  shown=0;for(const k in touched)delete touched[k];
+  send("autosort","1");tiles();
+};
+$("rcomp").onclick=()=>shown&&confirm("Reset the compressor on this channel?")&&send("resetcomp",shown+":1");
+// copy and paste act on whichever tab is open: EQ, compressor or reverb
+const clipKinds={eqv:[1,"EQ",9],cpv:[2,"comp",10],rvv:[3,"reverb",11]}, copied={};
+const [copyBtn,pasteBtn]=["copy","paste"].map(id=>{const b=$("teq").parentNode.appendChild(document.createElement("button"));b.id=id;return b});
+const openKind=()=>clipKinds[Object.keys(clipKinds).find(v=>!$(v).hidden)];
+function showClip(){
+  const k=openKind(), r=rows[sel-1];
+  copyBtn.hidden=pasteBtn.hidden=!k;
+  const view=Object.keys(clipKinds).find(v=>!$(v).hidden);
+  for(const [v,ids] of [["eqv",["eqon","flat"]],["cpv",["cpon","rcomp"]],["rvv",["rvon","rverb"]]]){
+    const exists=r&&(v==="eqv"?!!r[9]:v==="cpv"?+r[10]!==-1:+r[11]>=0);
+    for(const id of ids)$(id).hidden=v!==view||!exists;
+  }
+  if(!k)return;
+  const has=r&&(k[0]===1?!!r[9]:k[0]===2?+r[10]!==-1:+r[11]>=0);
+  copyBtn.textContent="Copy "+k[1];pasteBtn.textContent="Paste "+k[1];
+  copyBtn.disabled=!has;pasteBtn.disabled=!copied[k[0]];
+  for(const b of [copyBtn,pasteBtn])b.style.opacity=b.disabled?.4:1;
+}
+copyBtn.onclick=()=>{const k=openKind();if(shown&&k){send("copy",shown+":"+k[0]);copied[k[0]]=true;showClip()}};
+pasteBtn.onclick=()=>{const k=openKind();if(shown&&k)send("paste",shown+":"+k[0])};
+for(const id of ["teq","tcp","tdk","trv"])$(id).addEventListener("click",showClip);
+$("addverb").onclick=()=>shown&&send("addverb",shown+":1");
+$("rverb").onclick=()=>shown&&confirm("Reset the reverb on this channel?")&&send("resetverb",shown+":1");
+// group solo solos every channel in the group; group mute is kept separately from channel mutes
+const members=g=>rows.filter(r=>+r[7]===g);
+function groupButtons(parent,getG){
+  const row=parent.appendChild(document.createElement("div"));row.style.cssText="display:flex;flex-direction:column;gap:4px;width:100%";
+  const [solo,mute]=["Solo","Mute"].map(t=>{const b=row.appendChild(document.createElement("button"));b.textContent=t;return b});
+  solo.onclick=()=>{const on=!solo.classList.contains("soloed");solo.classList.toggle("soloed",on);for(const r of members(getG()))send("s"+r[0],r[0]+":"+(on?1:0));
+    if(on&&opt.soloOne)onlySolo(members(getG()).map(r=>+r[0]))};
+  mute.onclick=()=>{const g=getG();if(g)send("gmute"+g,mute.classList.toggle("on")?1:0)};
+  return ()=>{
+    const g=getG(), list=members(g);
+    solo.classList.toggle("soloed",list.length>0&&list.every(r=>r[6]==="1"));
+    if(free("gmute"+g))mute.classList.toggle("on",!!groups[g-1]&&groups[g-1][3]==="1");
+  };
+}
+const groupSync=gui.map((u,i)=>groupButtons(u.s,()=>i+1));
+const spillSync=groupButtons(sg.s,()=>spill);
+// individual solo: turn off every solo except the ones being kept
+function onlySolo(keep){
+  strips.forEach((u,i)=>{
+    const n=i+1;
+    if(!keep.includes(n)&&u.solo.classList.contains("soloed")){u.solo.classList.remove("soloed");send("s"+n,n+":0")}
+  });
+}
+try{opt.soloOne=localStorage.getItem("soloOne")==="1"}catch(e){}
+$("solomode").value=opt.soloOne?"one":"mix";
+$("solomode").onchange=()=>{opt.soloOne=$("solomode").value==="one";try{localStorage.setItem("soloOne",opt.soloOne?"1":"0")}catch(e){}};
+document.querySelector("header").append($("unspill"),$("groups"),$("clearsolo"),$("reorder"),$("gear"));
+// newest first: add a line here with every change to the app
+const LOG=[["2.15", "Added: getting-started instructions when no song is loaded. Changed: tab order is EQ, Compressor, Reverb, Ducker; smaller EQ power buttons. Removed: Trash icon."], ["2.14", "Added: delete channels by dragging them to Trash. Changed: Reorder renamed Channels; Fine renamed Fine adjust; matching left panel buttons; effect buttons keep the same size and place."], ["2.13", "Added: Fine button for small knob adjustments. Fixed: double tapping the EQ graph and pinching no longer zoom the screen."], ["2.12", "Fixed: double tapping no longer zooms the screen."], ["2.11", "Added: version number and change log in Settings."], ["2.10", "Added: Solo mix or Individual solo setting; \"No EQ\" and \"No comp\" boxes on strips. Changed: effect tabs stay in place; Settings moved to the end of the top bar; compressor graph appears only after adding a compressor."], ["2.9", "Added: group Solo and Mute; Master mute; Reset reverb. Changed: each effect tab has its own Add and action buttons; EQ band power buttons replaced Enable boxes; 0 dB line centered on fader caps. Removed: COMP label on strips. Fixed: offline EQ and compressor on/off, ducker and Reset comp."], ["2.8", "Changed: EQ, compressor and reverb copy and paste separately. Removed: Copy FX and Paste FX."], ["2.7", "Added: Copy FX and Paste FX."], ["2.6", "Added: compressor meters on strips; Reset compressor. Changed: Loop out starts the loop; Reset EQ shows only on the EQ tab and asks first; scrolling compressor graph returned."], ["2.5", "Added: looping; Auto order by number. Changed: compressor view got signal and gain reduction meters in place of the scrolling graph. Fixed: cut-off dB numbers on strips."], ["2.4", "Added: Verb on/off; EQ curve thumbnails and effect labels on strips."], ["2.3", "Added: separate reverb on each channel. Removed: shared reverb channel and sends."], ["2.2", "Added: shared reverb with a send on each channel."], ["2.1", "Added: hosted app that opens without internet; REAPER mode link from the hosted app."], ["2.0", "Added: Offline mode with WAV loading, session Save and Open, and a mode picker."], ["1.17", "Added: Clear solo."], ["1.16", "Added: ducker status."], ["1.15", "Added: ducker; group fader beside Master during spill."], ["1.14", "Fixed: blur at the top of the iPad home screen app."], ["1.13", "Added: Reset all groups and Reset all colors. Changed: high and low pass default to a Q of 0.7."], ["1.12", "Added: six groups with faders, names, colors, 0 dB reset and spill; Save project."], ["1.11", "Added: EQ band enable; EQ and compressor bypass; Settings menu (selection follows Solo or faders, double tap for 0 dB); channel name and color editing. Changed: high and low pass start at 0 gain; Flatten EQ became Reset EQ. Fixed: filter menus; double-tap zoom."], ["1.10", "Added: drag-to-reorder page. Removed: Move left and right buttons."], ["1.9", "Added: swipeable fader bank; Move left and right buttons."], ["1.8", "Added: Solo."], ["1.7", "Added: Master fader and meter."], ["1.6", "Fixed: RTA plugin loading, with an error message."], ["1.5", "Added: RTA behind the EQ; compressor graph."], ["1.4", "Added: filter types; Freq, Gain and Q knobs; back to start and 10-second skips; Center pan. Changed: only EQ dots respond to one finger."], ["1.3", "Added: EQ response curve; pinch for Q; Flatten EQ; Play/Pause. Fixed: flat EQ drawn at the bottom."], ["1.2", "Changed: console-style redesign with draggable knobs and faders, track colors, and EQ and compressor tabs."], ["1.1", "Added: full mixer with 8-fader banks, mute, meters, gain, pan, EQ and compressor."], ["1.0", "Added: first iPad page controlling ReaEQ (frequency, gain and width, one channel at a time)."]];
+$("ver").textContent=LOG[0][0];
+for(const [v,text] of LOG){
+  const h=$("logbody").appendChild(document.createElement("h3"));h.textContent="Version "+v;
+  const list=$("logbody").appendChild(document.createElement("div"));list.style.lineHeight="1.5";
+  for(const part of text.split(/(?=(?:Added|Changed|Removed|Fixed):)/))list.appendChild(document.createElement("div")).textContent=part.trim();
+}
+$("showlog").onclick=()=>$("log").hidden=false;
+// stop iPadOS zooming on a double tap: cancel the second tap, then click the control ourselves
+let tapStart=null,tapEnd=0;
+document.addEventListener("touchstart",e=>{const t=e.changedTouches[0];tapStart={x:t.clientX,y:t.clientY}},{passive:true,capture:true});
+document.addEventListener("touchend",e=>{
+  const t=e.changedTouches[0];
+  if(!tapStart||Math.hypot(t.clientX-tapStart.x,t.clientY-tapStart.y)>10)return; // a swipe or drag, not a tap
+  const quick=Date.now()-tapEnd<400;tapEnd=Date.now();
+  if(!quick||!e.cancelable||e.target.closest("select,input:not([type=checkbox])"))return;
+  e.preventDefault();
+  const control=e.target.closest("button,label,input[type=checkbox],.slot");
+  if(control)control.click();
+},{passive:false,capture:true});
+// stop pinch zoom; the EQ pinch still works because it uses pointer events
+for(const type of ["gesturestart","gesturechange"])document.addEventListener(type,e=>e.preventDefault(),{passive:false});
+document.addEventListener("touchmove",e=>{if(e.touches.length>1&&e.cancelable)e.preventDefault()},{passive:false});
+const fineBtn=$("side").appendChild(document.createElement("button"));fineBtn.textContent="Fine adjust";
+$("side").append(center,fineBtn,editBtn);
+for(const b of [center,fineBtn,editBtn])b.style.cssText="width:116px;height:40px;padding:0";
+fineBtn.onclick=()=>{fine=!fine;fineBtn.classList.toggle("tab",fine)};
+const page=d=>$("scroll").scrollBy({left:d*$("scroll").clientWidth,behavior:"smooth"});
+$("down").onclick=()=>page(-1);$("up").onclick=()=>page(1);
+$("flat").onclick=()=>confirm("Reset the EQ on this channel?")&&send("reseteq",shown+":1");
+let playing=false;
+const skip=x=>send("skip",sel+":"+x);
+$("start").onclick=()=>skip(-100000);$("back").onclick=()=>skip(-10);$("fwd").onclick=()=>skip(10);
+$("play").onclick=()=>fetch("/_/40073").catch(()=>{});
+$("addeq").onclick=()=>send("addeq",shown+":1");
+$("addcomp").onclick=()=>send("addcomp",shown+":1");
+
+function show(data){
+  const [n,name,p,g,e,c,l,r,gr,eqon,cpon,dk,rvb,lv]=data.split("~");
+  const now=(r||"").split(",").map(Number);
+  rta=now.map((v,i)=>Math.max(v,(+n===shown&&rta[i]!==undefined?rta[i]:-120)-3));
+  const labels=(l||"").split("^");
+  if(+n!==sel)return;
+  shown=sel;
+  $("title").textContent=n+". "+name;
+  if(free("pan"))pan.i.value=p;
+  pan.o.textContent=Math.abs(p)<.01?"C":Math.round(Math.abs(p)*100)+(p<0?" L":" R");
+  gain.l.hidden=g==="";
+  if(free("gain"))gain.i.value=g;
+  gain.o.textContent=(+g).toFixed(1)+" dB";
+  const eq=e?e.split("^").map(s=>s.split(",")):[];
+  bands=eq.length?[0,1,2,3].map(b=>({f:+eq[b*3][0],ft:eq[b*3][1],g:+eq[b*3+1][0],gt:eq[b*3+1][1],w:+eq[b*3+2][0],wt:eq[b*3+2][1],type:NAMES[labels[b].split(":")[0]]||"Band",on:labels[b].split(":")[1]!=="0"})):[];
+  $("graph").style.display=$("widths").style.display=eq.length?"":"none";
+  $("addeq").hidden=!!eq.length;
+  eqk.forEach((k,b)=>{
+    if(!bands.length)return;
+    const q=bands[b], oct=parseFloat(q.wt), r=Math.pow(2,oct);
+    if(free("e"+b*3))k.freq.i.value=q.f;
+    if(free("e"+(b*3+1)))k.gain.i.value=q.g;
+    if(free("e"+(b*3+2)))k.q.i.value=1-q.w;
+    const hz=num(q.ft);
+    k.freq.o.textContent=hz<1000?Math.round(hz)+" Hz":(hz/1000).toFixed(1)+" k";
+    k.gain.o.textContent=q.gt+" dB";
+    k.q.o.textContent=oct>0?(Math.sqrt(r)/(r-1)).toFixed(2):"max";
+    const t=TYPES.find(([n])=>n===q.type);
+    if(free("b"+b))k.on.classList.toggle("lit",q.on);
+    k.row.classList.toggle("off",!q.on);
+    if(t&&free("t"+b)&&document.activeElement!==k.type)k.type.value=t[1];
+  });
+  for(const [id,v,label,has] of [["eqon",eqon,"EQ",e],["cpon",cpon,"Comp",c]]){
+    const btn=$(id);
+    if(free(id)){btn.dataset.v=v;btn.textContent=label+(v==="1"?" on":" off");btn.classList.toggle("tab",v==="1")}
+  }
+  $("graph").classList.toggle("off",eqon==="0");
+  showClip();
+  drawDuck(dk||"0");
+  drawVerb(rvb||"0");
+  draw();
+  const cp=c?c.split("^").map(s=>s.split(",")):[];
+  $("comp").hidden=!cp.length;$("cg").toggleAttribute("hidden",!cp.length);$("addcomp").hidden=!!cp.length;
+  drawComp(cp,gr);
+  cp.forEach(([x,t],i)=>{if(free("c"+i))comps[i].i.value=x;comps[i].o.textContent=t+[" dB",":1"," ms"," ms"][i]});
+}
+
+async function tick(){
+  try{
+    const cmds=["SET/EXTSTATE/ipadmix/bank/"+bank,"SET/EXTSTATE/ipadmix/sel/"+sel];
+    for(const k in pending){cmds.push("SET/EXTSTATE/ipadmix/"+k+"/"+encodeURIComponent(pending[k]));delete pending[k]}
+    cmds.push("GET/EXTSTATE/ipadmix/state","TRANSPORT");
+    const text=await (await fetch("/_/"+cmds.join(";"),{cache:"no-store"})).text();
+    const line=text.split("\n").find(l=>l.startsWith("EXTSTATE\tipadmix\tstate\t"));
+    const value=line&&line.split("\t")[3];
+    const tr=text.split("\n").find(l=>l.startsWith("TRANSPORT\t"));
+    if(tr){playing=tr.split("\t")[1]==="1";$("play").textContent=playing?"❚❚ Pause":"▶ Play"}
+    if(!value)$("title").textContent="Run mix_bridge.lua in REAPER";
+    else{
+      const [c,list,detail,m,gl]=value.split("|");count=+c;
+      groups=gl?gl.split(";").map(x=>x.split(",")):[];
+      groups.forEach(([f,name,col],i)=>{
+        const u=gui[i];u.name.textContent=name;u.s.style.setProperty("--c",col);
+        if(free("dca"+(i+1)))u.fader.value=f;
+      });
+      $("clearsolo").classList.toggle("soloed",rows.some(r=>r[6]==="1"));
+      $("unspill").hidden=!spill;
+      sg.s.hidden=!spill;
+      if(spill&&groups[spill-1]){
+        const [f,name,col]=groups[spill-1];
+        sg.name.textContent=name;sg.s.style.setProperty("--c",col);
+        if(free("dca"+spill))sg.fader.value=f;
+      }
+      if(spill&&groups[spill-1])$("unspill").textContent="Exit spill: "+groups[spill-1][1];
+      if(m){
+        const [f,peak,la,lb,mm]=m.split(",");if(free("mmute"))mst.mute.classList.toggle("on",mm==="1");showLoop(+la,+lb);
+        if(free("master"))mst.fader.value=f;
+        mst.bar.style.height=Math.max(0,Math.min(100,(+peak+60)/.6))+"%";
+        mst.bar.style.background=peak>-6?"#f2c14e":"#5ddc7a";
+      }
+      rows=list?list.split(";").map(r=>r.split(",")):[];
+      while(strips.length<rows.length)strips.push(makeStrip(strips.length));
+      strips.forEach((u,i)=>{
+        const r=rows[i], on=r&&+r[0]===bank+i;
+        u.s.hidden=!on;
+        if(!on)return;
+        const [t,name,f,m,peak,col,so,g,dk,eqs,cs,vs,lvl,thr]=r;
+        const gr=+dk, act=gr>.5;
+        chip(u.duck,gr<0?"":act?"live":"lit",act?"DUCK\n-"+gr.toFixed(0):"DUCK");
+        const c=+cs, red=c>.5;
+        
+        chip(u.vrb,+vs<0?"":+vs?"verb":"off","VERB");
+        mini(u.thumb,eqs||"");
+        const pc=d=>Math.max(0,Math.min(100,(+d+60)/.6))+"%";
+        u.cm.classList.toggle("empty",c===-1);u.cm.style.opacity=c===-2?.4:1;
+        u.thumb.parentNode.classList.toggle("empty",!eqs);u.thumb.parentNode.style.opacity=(eqs||"").startsWith("0:")?.4:1;
+        u.sig.style.width=pc(lvl);u.sig.style.background=+lvl>+thr?"#f2c14e":"#5ddc7a";
+        u.mark.style.left=pc(thr);u.gred.style.width=Math.min(100,Math.max(0,c)*5)+"%";
+        if(+t===sel){
+          const b=$("rvon");
+          if(free("rvon")){b.dataset.v=vs;b.textContent="Verb "+(vs==="1"?"on":"off");b.classList.toggle("tab",vs==="1")}
+        }
+        if(+t===sel){
+          $("dstat").hidden=gr<0;$("dstat").classList.toggle("active",act);
+          $("dstat").textContent=act?"Ducking "+gr.toFixed(1)+" dB":"Ducker ready";
+        }
+        u.s.hidden=!!spill&&+g!==spill;
+        if(free("s"+t))u.solo.classList.toggle("soloed",so==="1");
+        u.s.style.setProperty("--c",col);
+        if(+t===sel)$("title").style.setProperty("--c",col);
+        u.s.classList.toggle("sel",+t===sel);
+        u.name.textContent=name;u.meter.value=peak;
+        if(free("f"+t))u.fader.value=f;
+        if(free("m"+t))u.mute.classList.toggle("on",m==="1");
+        u.val.textContent=+f?(f*72-60).toFixed(1):"Off";
+      });
+      if(detail)show(detail);
+    }
+  }catch(e){$("title").textContent="Can’t reach REAPER"}
+  showClip();
+  if(groups.length){groupSync.forEach(f=>f());if(spill)spillSync()}
+  const offline=$("saveproj").textContent==="Save session";
+  $("help-offline").hidden=!offline;$("help-reaper").hidden=offline;
+  $("sel").classList.toggle("empty",!count);
+  if(!count&&offline)$("title").textContent="No song loaded";
+  setTimeout(tick,80);
+}
+const tab=n=>{for(const [v,b] of [["eqv","teq"],["cpv","tcp"],["dkv","tdk"],["rvv","trv"]]){$(v).hidden=v!==n;$(b).classList.toggle("tab",v===n)}};
+$("teq").onclick=()=>{tab("eqv");draw()};$("tcp").onclick=()=>tab("cpv");$("tdk").onclick=()=>tab("dkv");$("trv").onclick=()=>tab("rvv");
+tick();
+</script>
+<script src="offline.js"></script>
